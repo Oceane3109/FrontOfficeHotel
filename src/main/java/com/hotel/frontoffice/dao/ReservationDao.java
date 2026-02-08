@@ -1,40 +1,66 @@
 package com.hotel.frontoffice.dao;
 
+import com.hotel.frontoffice.model.ApiResponse;
 import com.hotel.frontoffice.model.Reservation;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.MediaType;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Repository
 public class ReservationDao {
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = createRestTemplate();
 
     @Value("${backoffice.api.url}")
     private String backofficeUrl;
 
     public List<Reservation> findAll() {
-        ResponseEntity<List<Reservation>> response = restTemplate.exchange(
+        ResponseEntity<ApiResponse<List<Reservation>>> response = restTemplate.exchange(
             backofficeUrl + "/api/reservations",
             HttpMethod.GET,
             null,
-            new ParameterizedTypeReference<List<Reservation>>() {}
+            new ParameterizedTypeReference<ApiResponse<List<Reservation>>>() {}
         );
-        return response.getBody();
+        ApiResponse<List<Reservation>> body = response.getBody();
+        if (body == null || body.getData() == null) {
+            return List.of();
+        }
+        return body.getData();
     }
 
     public List<Reservation> findByDate(LocalDate date) {
-        ResponseEntity<List<Reservation>> response = restTemplate.exchange(
-            backofficeUrl + "/api/reservations?date=" + date,
-            HttpMethod.GET,
-            null,
-            new ParameterizedTypeReference<List<Reservation>>() {}
-        );
-        return response.getBody();
+        List<Reservation> reservations = findAll();
+        if (date == null) {
+            return reservations;
+        }
+        List<Reservation> filtered = new ArrayList<>();
+        String datePrefix = date.toString();
+        for (Reservation r : reservations) {
+            if (r.getDateHeureArrive() != null && r.getDateHeureArrive().startsWith(datePrefix)) {
+                filtered.add(r);
+            }
+        }
+        return filtered;
+    }
+
+    private RestTemplate createRestTemplate() {
+        RestTemplate template = new RestTemplate();
+        for (HttpMessageConverter<?> converter : template.getMessageConverters()) {
+            if (converter instanceof MappingJackson2HttpMessageConverter jacksonConverter) {
+                List<MediaType> mediaTypes = new ArrayList<>(jacksonConverter.getSupportedMediaTypes());
+                mediaTypes.add(MediaType.APPLICATION_OCTET_STREAM);
+                jacksonConverter.setSupportedMediaTypes(mediaTypes);
+            }
+        }
+        return template;
     }
 }
