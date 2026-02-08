@@ -1,12 +1,10 @@
 package com.hotel.frontoffice.model;
 
-import java.time.LocalDateTime;
-
 public class Reservation {
     private int id;
     private String idClient;
     private int nbPassager;
-    private LocalDateTime dateHeureArrive;
+    private String dateHeureArrive;
     private int idHotel;
 
     public int getId() {
@@ -33,11 +31,11 @@ public class Reservation {
         this.nbPassager = nbPassager;
     }
 
-    public LocalDateTime getDateHeureArrive() {
+    public String getDateHeureArrive() {
         return dateHeureArrive;
     }
 
-    public void setDateHeureArrive(LocalDateTime dateHeureArrive) {
+    public void setDateHeureArrive(String dateHeureArrive) {
         this.dateHeureArrive = dateHeureArrive;
     }
 
